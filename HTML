@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta CPF / CNPJ</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #F4F3EF;
+  --surface: #FFFFFF;
+  --surface2: #F0EFE9;
+  --border: #E0DED6;
+  --border2: #CCCAB8;
+  --text: #1A1A18;
+  --text2: #6B6A62;
+  --text3: #9B9A90;
+  --accent: #2A5C45;
+  --accent-light: #E1F0E8;
+  --accent-text: #1A3D2C;
+  --danger: #8B2E1A;
+  --danger-light: #FAEDE8;
+  --danger-text: #8B2E1A;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+header {
+  margin-bottom: 2rem;
+}
+
+header h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+header p {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 4px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.seg {
+  display: flex;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+  width: fit-content;
+}
+
+.seg button {
+  padding: 8px 20px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text2);
+}
+
+.seg button.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"] {
+  flex: 1;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: 15px;
+  outline: none;
+}
+
+.btn-primary {
+  height: 42px;
+  padding: 0 20px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.err-box {
+  margin-top: 1rem;
+  background: var(--danger-light);
+  border: 1px solid #f0c4b4;
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  font-size: 14px;
+  color: var(--danger-text);
+  display: none;
+}
+
+.result-area {
+  display: none;
+  margin-top: 1.25rem;
+}
+
+.result-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 12px;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.metric {
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.metric-label {
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+
+.metric-value {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.metric-value.ok {
+  color: var(--accent);
+}
+
+.metric-value.err {
+  color: var(--danger);
+}
+
+.hist-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.hist-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-sec,
+.btn-export {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 1px solid var(--border2);
+}
+
+.btn-export {
+  background: var(--accent-light);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 20px;
+}
+
+.badge-ok {
+  background: var(--accent-light);
+  color: var(--accent-text);
+}
+
+.badge-err {
+  background: var(--danger-light);
+  color: var(--danger-text);
+}
+
+.doc-mono {
+  font-family: var(--mono);
+}
+
+footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: 2rem;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+<header>
+  <h1>Consulta CPF / CNPJ</h1>
+  <p>Consulta pública via APIs gratuitas</p>
+</header>
+
+<div class="card">
+
+  <div class="seg">
+    <button class="active" id="btn-cnpj" onclick="setMode('cnpj')">CNPJ</button>
+    <button id="btn-cpf" onclick="setMode('cpf')">CPF</button>
+  </div>
+
+  <div class="input-row">
+    <input
+      type="text"
+      id="doc-input"
+      placeholder="00.000.000/0001-00"
+      maxlength="18"
+      oninput="mask(this)"
+      onkeydown="if(event.key==='Enter')consultar()"
+    >
+
+    <button class="btn-primary" onclick="consultar()">
+      Consultar
+    </button>
+  </div>
+
+  <div class="err-box" id="err-box"></div>
+
+  <div class="result-area" id="result-area">
+    <div class="result-title" id="result-title">Resultado</div>
+    <div class="result-grid" id="result-grid"></div>
+  </div>
+
+</div>
+
+<div class="card" id="hist-card" style="display:none">
+
+  <div class="hist-header">
+    <span>Histórico</span>
+
+    <div class="hist-actions">
+      <button class="btn-export" onclick="exportar()">
+        Exportar Excel
+      </button>
+
+      <button class="btn-sec" onclick="limpar()">
+        Limpar
+      </button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Tipo</th>
+          <th>Documento</th>
+          <th>Nome</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="hist-body"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  Dados públicos da Receita Federal
+</footer>
+
+</div>
+
+<script>
+
+let mode = 'cnpj';
+let history = [];
+
+function setMode(m) {
+  mode = m;
+
+  document.getElementById('btn-cnpj').classList.toggle('active', m === 'cnpj');
+  document.getElementById('btn-cpf').classList.toggle('active', m === 'cpf');
+
+  const inp = document.getElementById('doc-input');
+
+  inp.value = '';
+  inp.placeholder = m === 'cnpj'
+    ? '00.000.000/0001-00'
+    : '000.000.000-00';
+
+  inp.maxLength = m === 'cnpj' ? 18 : 14;
+
+  document.getElementById('result-area').style.display = 'none';
+  document.getElementById('err-box').style.display = 'none';
+}
+
+function mask(el) {
+
+  let v = el.value.replace(/\D/g,'');
+
+  if (mode === 'cnpj') {
+
+    v = v.slice(0,14);
+
+    v = v.replace(/^(\d{2})(\d)/,'$1.$2');
+    v = v.replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3');
+    v = v.replace(/\.(\d{3})(\d)/,'.$1/$2');
+    v = v.replace(/(\d{4})(\d)/,'$1-$2');
+
+  } else {
+
+    v = v.slice(0,11);
+
+    v = v.replace(/^(\d{3})(\d)/,'$1.$2');
+    v = v.replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3');
+    v = v.replace(/\.(\d{3})(\d)/,'.$1-$2');
+  }
+
+  el.value = v;
+}
+
+function showErr(msg) {
+
+  const b = document.getElementById('err-box');
+
+  b.textContent = msg;
+  b.style.display = 'block';
+
+  document.getElementById('result-area').style.display = 'none';
+}
+
+function showResult(fields, title='Resultado') {
+
+  document.getElementById('err-box').style.display = 'none';
+
+  document.getElementById('result-title').textContent = title;
+
+  const grid = document.getElementById('result-grid');
+
+  grid.innerHTML = fields.map(f => `
+    <div class="metric">
+      <div class="metric-label">${f.label}</div>
+      <div class="metric-value ${f.status || ''}">
+        ${f.value || '-'}
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('result-area').style.display = 'block';
+}
+
+async function consultar() {
+
+  const raw = document
+    .getElementById('doc-input')
+    .value
+    .replace(/\D/g,'');
+
+  if (mode === 'cnpj' && raw.length !== 14) {
+    return showErr('CNPJ inválido');
+  }
+
+  if (mode === 'cpf' && raw.length !== 11) {
+    return showErr('CPF inválido');
+  }
+
+  try {
+
+    let parsed;
+
+    if (mode === 'cnpj') {
+
+      const r = await fetch(
+        'https://receitaws.com.br/v1/cnpj/' + raw
+      );
+
+      const d = await r.json();
+
+      if (d.status === 'ERROR') {
+        throw new Error(d.message || 'Erro');
+      }
+
+      parsed = {
+        title: d.nome,
+        status: d.situacao === 'ATIVA' ? 'ok' : 'err',
+
+        fields: [
+          { label:'Razão social', value:d.nome },
+          { label:'CNPJ', value:d.cnpj },
+          {
+            label:'Situação',
+            value:d.situacao,
+            status:d.situacao === 'ATIVA'
+              ? 'ok'
+              : 'err'
+          },
+          { label:'Abertura', value:d.abertura },
+          { label:'UF', value:d.uf },
+          { label:'Município', value:d.municipio },
+          { label:'Telefone', value:d.telefone },
+          { label:'Email', value:d.email }
+        ]
+      };
+
+    } else {
+
+      parsed = {
+        title:'Consulta CPF',
+        status:'err',
+
+        fields:[
+          {
+            label:'Aviso',
+            value:'APIs públicas de CPF normalmente não funcionam.'
+          }
+        ]
+      };
+    }
+
+    showResult(parsed.fields, parsed.title);
+
+    history.unshift({
+      data:new Date().toLocaleString('pt-BR'),
+      tipo:mode.toUpperCase(),
+      documento:raw,
+      nome:parsed.title,
+      status:parsed.status
+    });
+
+    renderHistory();
+
+  } catch(e) {
+
+    showErr(e.message || 'Erro na consulta');
+
+  }
+}
+
+function renderHistory() {
+
+  const card = document.getElementById('hist-card');
+
+  if (!history.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+
+  document.getElementById('hist-body').innerHTML =
+    history.map(h => `
+
+      <tr>
+        <td>${h.data}</td>
+        <td>${h.tipo}</td>
+        <td class="doc-mono">${h.documento}</td>
+        <td>${h.nome}</td>
+
+        <td>
+          ${
+            h.status === 'ok'
+            ? '<span class="badge badge-ok">OK</span>'
+            : '<span class="badge badge-err">Erro</span>'
+          }
+        </td>
+      </tr>
+
+    `).join('');
+}
+
+function limpar() {
+
+  history = [];
+
+  document.getElementById('hist-card').style.display = 'none';
+
+  document.getElementById('result-area').style.display = 'none';
+}
+
+function exportar() {
+
+  if (!history.length) return;
+
+  const ws = XLSX.utils.json_to_sheet(history);
+
+  const wb = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Consultas');
+
+  XLSX.writeFile(wb, 'consultas.xlsx');
+}
+
+</script>
+
+</body>
+</html>
